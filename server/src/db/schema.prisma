@@ -1,0 +1,89 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model City {
+  id          String   @id
+  name        String
+  country     String
+  countryCode String
+  continent   String
+  lat         Float
+  lng         Float
+  population  Int?
+  timezone    String   @default("UTC")
+  lastUpdated DateTime @default(now())
+
+  sources Source[]
+  stories Story[]
+
+  @@index([continent])
+  @@index([country])
+  @@map("cities")
+}
+
+model Source {
+  id          String   @id
+  name        String
+  url         String
+  country     String
+  language    String   @default("en")
+  logo        String?
+  reliability Int      @default(3)
+  categories  String   @default("[]") // JSON array of category slugs
+  active      Boolean  @default(true)
+
+  cityId String
+  city   City   @relation(fields: [cityId], references: [id], onDelete: Cascade)
+
+  stories Story[]
+
+  @@index([cityId])
+  @@map("sources")
+}
+
+model Story {
+  id          String   @id
+  cityId      String
+  sourceId    String?
+  title       String
+  summary     String   @default("")
+  content     String?
+  url         String
+  source      String
+  sourceLogo  String?
+  category    String   @default("politics")
+  language    String   @default("en")
+  imageUrl    String?
+  dedupHash   String   @unique
+  publishedAt DateTime
+  fetchedAt   DateTime @default(now())
+
+  city       City    @relation(fields: [cityId], references: [id], onDelete: Cascade)
+  sourceRef  Source? @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+
+  @@index([cityId])
+  @@index([category])
+  @@index([publishedAt])
+  @@index([language])
+  @@map("stories")
+}
+
+model FetchLog {
+  id            Int      @id @default(autoincrement())
+  startedAt     DateTime @default(now())
+  finishedAt    DateTime?
+  sourcesTotal  Int      @default(0)
+  sourcesOk     Int      @default(0)
+  sourcesFailed Int      @default(0)
+  storiesNew    Int      @default(0)
+  storiesSeen   Int      @default(0)
+  error         String?
+
+  @@map("fetch_log")
+}
